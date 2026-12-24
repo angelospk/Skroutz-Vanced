@@ -54,6 +54,34 @@ export function planCheapestCart(lines: CartLine[], opts: PlanOptions = {}): Car
   );
   let bestCost = costOf(bestPick, qty);
 
+  // Seed the search with the best set of open shops: adding, dropping or swapping one shop at a time.
+  // This gives DFS a tight incumbent before the node budget is spent.
+  const shops = [...new Set(opt.flatMap((o) => o.map((x) => x.shopId)))];
+  const tryOpen = (open: Set<number>) => {
+    const picks: Offer[] = [];
+    for (let k = 0; k < n; k++) {
+      const o = opt[k].find((x) => open.has(x.shopId));
+      if (!o) return false;
+      picks.push(o);
+    }
+    const cost = costOf(picks, qty);
+    if (cost >= bestCost - EPS) return false;
+    bestCost = cost;
+    bestPick = picks;
+    return true;
+  };
+  tryOpen(new Set(shops));
+  for (let improved = true; improved; ) {
+    improved = false;
+    const open = new Set(bestPick.map((o) => o.shopId));
+    const moves: number[][] = [...shops.map((s) => [s]), ...[...open].flatMap((a) => shops.filter((b) => !open.has(b)).map((b) => [a, b]))];
+    for (const move of moves) {
+      const next = new Set(open);
+      for (const s of move) if (!next.delete(s)) next.add(s);
+      if (tryOpen(next)) improved = true;
+    }
+  }
+
   const shipMax = new Map<number, number>();
   const pick = new Array<Offer>(n);
   let nodes = 0;

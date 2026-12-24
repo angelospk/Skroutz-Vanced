@@ -132,6 +132,43 @@ describe('planCheapestCart', () => {
     }
   });
 
+  it('matches brute force on dense 12-line 14-shop carts within the default node budget', () => {
+    let seed = 123;
+    const random = (n: number) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return Math.floor((n * seed) / 4294967296);
+    };
+    const fee = Array.from({ length: 14 }, () => 2 + random(7));
+    const brute = (cart: CartLine[]) => {
+      let best = Infinity;
+      const table = cart.map(l => {
+        const row = Array<number>(14).fill(Infinity);
+        for (const o of l.offers) row[o.shopId] = o.price * l.quantity;
+        return row;
+      });
+      const fees = Array<number>(14).fill(0);
+      for (const l of cart) for (const o of l.offers) fees[o.shopId] = o.shipping ?? 0;
+      for (let mask = 1; mask < 1 << 14; mask++) {
+        let cost = 0;
+        for (let s = 0; s < 14; s++) if (mask >> s & 1) cost += fees[s];
+        for (let i = 0; i < table.length && cost < best; i++) {
+          let price = Infinity;
+          for (let s = 0; s < 14; s++) if (mask >> s & 1 && table[i][s] < price) price = table[i][s];
+          cost += price;
+        }
+        if (cost < best) best = cost;
+      }
+      return best;
+    };
+    for (let round = 0; round < 30; round++) {
+      const cart = Array.from({ length: 12 }, (_, i) =>
+        line(i + 1, fee.map((f, shopId) => offer(shopId, 10 + random(450) / 100, f))),
+      );
+      const plan = planCheapestCart(cart)!;
+      expect(plan.total).toBeCloseTo(brute(cart), 6);
+    }
+  });
+
   it('finishes quickly on a large cart', () => {
     const lines = Array.from({ length: 12 }, (_, i) =>
       line(i + 1, Array.from({ length: 30 }, (_, s) => offer(s + 1, 10 + ((i * 7 + s * 13) % 17), (s % 4) * 1.5))),
