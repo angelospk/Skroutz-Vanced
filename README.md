@@ -5,6 +5,7 @@ A powerful Chrome extension that enhances your [Skroutz.gr](https://www.skroutz.
 ![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-green?logo=googlechrome)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
+<a href="https://deepwiki.com/angelospk/Skroutz-Vanced"><img src="https://deepwiki.com/badge.svg" alt="Ask DeepWiki"></a>
 
 ---
 
